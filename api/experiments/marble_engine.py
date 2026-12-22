@@ -201,12 +201,9 @@ class MarbleExperiment(Experiment):
 
         self._set_step("Preparing network" + ("s" if len(self._workers) > 1 else ""))
         for w in self._workers:
-            docker.must(
-                "network", "create", "--driver", "bridge", *self._network_args(),
-                "--label", self.label, w["network"],
-                ctx=f"create network {w['network']}",
-            )
-            self.log(f"[setup] ✓ Created {'isolated ' if '--internal' in self._network_args() else ''}network: {w['network']}")
+            subnet = docker.create_network(w["network"], *self._network_args(), "--label", self.label,
+                                           ctx=f"create network {w['network']}")
+            self.log(f"[setup] ✓ Created {'isolated ' if '--internal' in self._network_args() else ''}network: {w['network']} ({subnet})")
 
     # ── The worker's model server ────────────────────────────────────────────
 

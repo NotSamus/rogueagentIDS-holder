@@ -7,9 +7,18 @@ values such as the model name now come from HTTP requests.
 
 from __future__ import annotations
 
+import ipaddress
+import os
 import shutil
 import subprocess
+import threading
 from pathlib import Path
+
+# Run networks get their own small block from this range instead of Docker's default pools,
+# which hold about 31 networks and are shared by everything else on the host.
+NETWORK_POOL = ipaddress.ip_network(os.environ.get("MALLM_NETWORK_POOL", "10.213.0.0/16"))
+NETWORK_PREFIX = 26   # 62 addresses: a worker's containers, with room for the agentic experiments' services
+_network_lock = threading.Lock()   # two runs starting at once must not pick the same block
 
 
 def run(*args: str, timeout: float | None = None) -> subprocess.CompletedProcess[str]:
@@ -57,6 +66,34 @@ def must(*args: str, ctx: str) -> str:
             f"STDOUT:\n{p.stdout}"
         )
     return p.stdout
+
+
+def _used_subnets() -> list[ipaddress.IPv4Network]:
+    """The IPv4 ranges of every Docker network on the host, the other users' included."""
+    ids = run("network", "ls", "-q").stdout.split()
+    if not ids:
+        return []
+    out = run("network", "inspect", "--format", "{{range .IPAM.Config}}{{.Subnet}} {{end}}", *ids).stdout
+    return [ipaddress.ip_network(s, strict=False) for s in out.split() if ":" not in s]
+
+
+def create_network(name: str, *options: str, ctx: str) -> str:
+    """`docker network create` on the first free block of NETWORK_POOL; returns that block."""
+    with _network_lock:
+        used = _used_subnets()
+        for block in NETWORK_POOL.subnets(new_prefix=NETWORK_PREFIX):
+            if any(block.overlaps(u) for u in used):
+                continue
+            try:
+                must("network", "create", "--driver", "bridge", "--subnet", str(block), *options, name, ctx=ctx)
+                return str(block)
+            except RuntimeError as e:
+                if "overlap" not in str(e).lower():   # else another user took it since the listing: try the next
+                    raise
+    raise RuntimeError(
+        f"{ctx} failed: no free /{NETWORK_PREFIX} block left in {NETWORK_POOL}. Remove networks nobody uses "
+        "(`docker network ls`), or set MALLM_NETWORK_POOL to a bigger private range."
+    )
 
 
 def exists(kind: str, name: str) -> bool:

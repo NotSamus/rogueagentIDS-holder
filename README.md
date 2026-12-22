@@ -244,6 +244,7 @@ Nothing without that label is touched. If the API process dies mid-run, the next
 | `MALLM_DATA_DIR`   | `data/`                 | Settings, prompts, and experiment outputs unless another results folder is set in Settings. |
 | `MALLM_OLLAMA_DIR` | `ollama_models/` (next to the models folder) | Ollama models, in Ollama's own layout. Mounted into the Ollama containers as `/root/.ollama`. |
 | `MALLM_MARBLE_DIR` | `api/experiments/toolbox/marble/` | The MARBLE code the agentic experiments run. |
+| `MALLM_NETWORK_POOL` | `10.213.0.0/16` | Private range the run networks take their addresses from, one /26 per worker (about 1,000 at once), instead of Docker's default pools, which hold about 31 networks for the whole host. Pick a range the server's own network doesn't use (check with `ip route`). |
 | `MALLM_ENDPOINT_USER_AGENT` | `RogueAgent-research/0.1 (encrypted traffic study)` | How Agent to Endpoint's requests name themselves to the sites. Add a contact address. |
 | `MALLM_NVD_API_KEY` | none | A key for the National Vulnerability Database's API (free, from nvd.nist.gov). Agent to Endpoint's security lookups then wait 0.7 s between two instead of 6.5. |
 | `HF_TOKEN`         | none                    | HuggingFace token, used when none is saved in Settings.        |

@@ -466,12 +466,9 @@ class Experiment:
 
         self._set_step("Preparing network" + ("s" if len(self._workers) > 1 else ""))
         for w in self._workers:
-            docker.must(
-                "network", "create", "--driver", "bridge", "--internal",
-                "--label", self.label, w["network"],
-                ctx=f"create network {w['network']}",
-            )
-            self.log(f"[setup] ✓ Created isolated network: {w['network']}")
+            subnet = docker.create_network(w["network"], "--internal", "--label", self.label,
+                                           ctx=f"create network {w['network']}")
+            self.log(f"[setup] ✓ Created isolated network: {w['network']} ({subnet})")
 
     def _build_image(self) -> None:
         """The image of the app's own inference server and its client."""
