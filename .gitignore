@@ -1,0 +1,39 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets (the runs' TLS pairs included)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data, kept on the machine that runs the app. Anchored to the top level, so
+# app/experiments/[experiment]/runs (a page route) and the MARBLE task data stay in.
+/models/
+/data/
+*.pcap
+*.pcapng
+*.log
+
+# Large model files
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
